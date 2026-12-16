@@ -14,6 +14,7 @@ fun DashboardCardRenderer(
     serviceStatus: Status = Status.Stopped,
     onClashModeSelected: (String) -> Unit,
     onSystemProxyToggle: (Boolean) -> Unit,
+    onCloudflareBestRefresh: () -> Unit = {},
     // Profile card specific props
     profiles: List<Profile> = emptyList(),
     selectedProfileId: Long = -1L,
@@ -86,6 +87,17 @@ fun DashboardCardRenderer(
                 ConnectionsCard(
                     connectionsIn = uiState.connectionsIn,
                     connectionsOut = uiState.connectionsOut,
+                    modifier = modifier,
+                )
+            }
+        }
+
+        CardGroup.CloudflareBest -> {
+            if (uiState.cloudflareBest != null) {
+                CloudflareBestCard(
+                    state = uiState.cloudflareBest,
+                    refreshing = uiState.cloudflareBestRefreshing,
+                    onRefresh = onCloudflareBestRefresh,
                     modifier = modifier,
                 )
             }

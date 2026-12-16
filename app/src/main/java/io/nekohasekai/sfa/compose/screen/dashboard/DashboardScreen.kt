@@ -195,6 +195,7 @@ fun DashboardScreen(
                                 uiState = uiState,
                                 onClashModeSelected = viewModel::selectClashMode,
                                 onSystemProxyToggle = viewModel::toggleSystemProxy,
+                                onCloudflareBestRefresh = viewModel::refreshCloudflareBest,
                                 // Profile card specific props
                                 profiles = uiState.profiles,
                                 selectedProfileId = uiState.selectedProfileId,
@@ -232,6 +233,7 @@ fun DashboardScreen(
                             serviceStatus = serviceStatus,
                             onClashModeSelected = viewModel::selectClashMode,
                             onSystemProxyToggle = viewModel::toggleSystemProxy,
+                            onCloudflareBestRefresh = viewModel::refreshCloudflareBest,
                             // Profile card specific props
                             profiles = uiState.profiles,
                             selectedProfileId = uiState.selectedProfileId,
@@ -312,5 +314,7 @@ fun isCardAvailableWhenServiceRunning(cardGroup: CardGroup, uiState: DashboardUi
     CardGroup.Debug -> true // Debug info is always available when service is running
     CardGroup.Connections -> uiState.trafficVisible
     CardGroup.SystemProxy -> uiState.systemProxyVisible
+    // Only when the profile has a cloudflare-best outbound
+    CardGroup.CloudflareBest -> uiState.cloudflareBest != null
     CardGroup.Profiles -> true // This shouldn't be called for Profiles, but return true for safety
 }

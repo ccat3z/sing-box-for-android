@@ -739,4 +739,15 @@
     <string name="endpoint_browser_navigation_failed">Browser navigation failed: %1$s</string>
     <string name="endpoint_browser_too_many_windows">The authentication page opened too many browser windows.</string>
     <string name="endpoint_browser_profile_unavailable">Browser authentication is unavailable on this device.</string>
+    <string name="cloudflare_best">Cloudflare Best</string>
+    <string name="cloudflare_best_result">%1$s · %2$s · %3$d ms · %4$s · %5$s</string>
+    <string name="cloudflare_best_testing">Testing…</string>
+    <string name="cloudflare_best_stage_latency">Latency test</string>
+    <string name="cloudflare_best_stage_download">Download test</string>
+    <string name="cloudflare_best_testing_progress">Testing · %1$s %2$d/%3$d · %4$ds elapsed</string>
+    <string name="cloudflare_best_testing_batch">Testing · Download test %1$d/%2$d · batch %3$d · %4$ds elapsed</string>
+    <string name="cloudflare_best_no_result">No result yet</string>
+    <string name="cloudflare_best_refresh">Run a speed test</string>
+    <string name="cloudflare_best_latency_only">Latency only</string>
+    <string name="cloudflare_best_auto_disabled">Automatic tests are off</string>
 </resources>

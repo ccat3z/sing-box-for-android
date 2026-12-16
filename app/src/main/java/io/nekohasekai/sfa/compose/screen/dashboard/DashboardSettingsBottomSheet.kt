@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.CloudQueue
 import androidx.compose.material.icons.outlined.Cable
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Person
@@ -162,6 +163,7 @@ fun DashboardSettingsBottomSheet(
                                 CardGroup.DownloadTraffic,
                                 CardGroup.Debug,
                                 CardGroup.Connections,
+                                CardGroup.CloudflareBest,
                                 CardGroup.SystemProxy,
                                 CardGroup.ClashMode,
                                 CardGroup.Profiles,
@@ -173,6 +175,7 @@ fun DashboardSettingsBottomSheet(
                                 CardGroup.DownloadTraffic,
                                 CardGroup.Debug,
                                 CardGroup.Connections,
+                                CardGroup.CloudflareBest,
                                 CardGroup.SystemProxy,
                                 CardGroup.Profiles,
                             )
@@ -387,6 +390,7 @@ fun DashboardItemCard(
                     CardGroup.DownloadTraffic -> Icons.Outlined.Download
                     CardGroup.ClashMode -> Icons.Outlined.Route
                     CardGroup.SystemProxy -> Icons.Outlined.SettingsEthernet
+                    CardGroup.CloudflareBest -> Icons.Outlined.CloudQueue
                     CardGroup.Profiles -> Icons.Outlined.Person
                 },
                 contentDescription = null,
@@ -418,6 +422,7 @@ fun DashboardItemCard(
                         CardGroup.DownloadTraffic -> stringResource(R.string.download)
                         CardGroup.ClashMode -> stringResource(R.string.clash_mode)
                         CardGroup.SystemProxy -> stringResource(R.string.system_proxy)
+                        CardGroup.CloudflareBest -> stringResource(R.string.cloudflare_best)
                         CardGroup.Profiles -> stringResource(R.string.title_configuration)
                     },
                     style = MaterialTheme.typography.titleMedium,

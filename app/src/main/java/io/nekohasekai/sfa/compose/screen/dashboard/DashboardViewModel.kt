@@ -3,10 +3,12 @@ package io.nekohasekai.sfa.compose.screen.dashboard
 import androidx.lifecycle.viewModelScope
 import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.OutboundGroup
+import io.nekohasekai.libbox.OutboundGroupItem
 import io.nekohasekai.libbox.StatusMessage
 import io.nekohasekai.sfa.bg.BoxService
 import io.nekohasekai.sfa.compose.base.BaseViewModel
 import io.nekohasekai.sfa.compose.base.UiEvent
+import io.nekohasekai.sfa.compose.model.CloudflareBestState
 import io.nekohasekai.sfa.constant.Status
 import io.nekohasekai.sfa.database.Profile
 import io.nekohasekai.sfa.database.ProfileManager
@@ -38,6 +40,7 @@ enum class CardGroup(val pairGroup: CardPairGroup? = null) {
     DownloadTraffic(CardPairGroup.Traffic),
     Debug(CardPairGroup.Statistics),
     Connections(CardPairGroup.Statistics),
+    CloudflareBest,
     SystemProxy,
     Profiles,
 }
@@ -46,6 +49,10 @@ enum class CardPairGroup {
     Traffic,
     Statistics,
 }
+
+// How long a cloudflare-best refresh request stays shown as in progress when no
+// speed test is reported as running (the request was ignored, or failed).
+private const val cloudflareBestRefreshTimeout = 5_000L
 
 data class DashboardUiState(
     val serviceStatus: Status = Status.Stopped,
@@ -85,6 +92,13 @@ data class DashboardUiState(
     val systemProxyVisible: Boolean = false,
     val systemProxyEnabled: Boolean = false,
     val systemProxySwitching: Boolean = false,
+    // Cloudflare 优选: the one speed test every cloudflare-best outbound shares, or null when
+    // the profile has no such outbound. cloudflareBestTag is the outbound the refresh request
+    // is sent for; cloudflareBestRefreshing covers the moment between the request and the
+    // speed test being reported as running.
+    val cloudflareBest: CloudflareBestState? = null,
+    val cloudflareBestTag: String = "",
+    val cloudflareBestRefreshing: Boolean = false,
     // Card visibility settings
     val visibleCards: Set<CardGroup> =
         setOf(
@@ -93,6 +107,7 @@ data class DashboardUiState(
             CardGroup.DownloadTraffic,
             CardGroup.Debug,
             CardGroup.Connections,
+            CardGroup.CloudflareBest,
             CardGroup.SystemProxy,
             CardGroup.Profiles,
         ),
@@ -102,6 +117,7 @@ data class DashboardUiState(
             CardGroup.DownloadTraffic,
             CardGroup.Debug,
             CardGroup.Connections,
+            CardGroup.CloudflareBest,
             CardGroup.SystemProxy,
             CardGroup.ClashMode,
             CardGroup.Profiles,
@@ -127,6 +143,8 @@ class DashboardViewModel :
                 CommandClient.ConnectionType.Status,
                 CommandClient.ConnectionType.ClashMode,
                 CommandClient.ConnectionType.Groups,
+                // Carries the cloudflare-best status (best IP, testing, ...).
+                CommandClient.ConnectionType.Outbounds,
             ),
             this,
         )
@@ -493,6 +511,8 @@ class DashboardViewModel :
                         downlinkTotal = "0 B",
                         uplinkHistory = List(30) { 0f },
                         downlinkHistory = List(30) { 0f },
+                        cloudflareBest = null,
+                        cloudflareBestRefreshing = false,
                     )
                 }
             }
@@ -593,6 +613,8 @@ class DashboardViewModel :
                     memory = "",
                     goroutines = "",
                     isStatusVisible = false,
+                    cloudflareBest = null,
+                    cloudflareBestRefreshing = false,
                 )
             }
         }
@@ -658,6 +680,57 @@ class DashboardViewModel :
         }
     }
 
+    override fun updateOutbounds(outbounds: List<OutboundGroupItem>) {
+        viewModelScope.launch(Dispatchers.Default) {
+            // Every cloudflare-best outbound reports the same shared speed test.
+            val reported = outbounds.firstNotNullOfOrNull { item ->
+                item.cloudflareBest?.let { item.tag to CloudflareBestState(it) }
+            }
+            val state = reported?.second
+            val tag = reported?.first ?: ""
+            withContext(Dispatchers.Main) {
+                updateState {
+                    // The list is resent on every URL test update; skip the no-op ones.
+                    if (cloudflareBest == state && cloudflareBestTag == tag && !(cloudflareBestRefreshing && state?.testing == true)) {
+                        this
+                    } else {
+                        copy(
+                            cloudflareBest = state,
+                            cloudflareBestTag = tag,
+                            cloudflareBestRefreshing = if (state?.testing == true) false else cloudflareBestRefreshing,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Starts a speed test round. The request goes to one of the cloudflare-best outbounds
+     * and returns at once; the card then shows the progress bar from the reported state,
+     * and the new result arrives through [updateOutbounds].
+     */
+    fun refreshCloudflareBest() {
+        val tag = currentState.cloudflareBestTag
+        if (tag.isEmpty() || currentState.cloudflareBestRefreshing) {
+            return
+        }
+        updateState { copy(cloudflareBestRefreshing = true) }
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                CommandTarget.standaloneClient().urlTest(tag)
+            } catch (e: Exception) {
+                sendError(e)
+            } finally {
+                // The testing state takes over; this only ends a request that started nothing.
+                delay(cloudflareBestRefreshTimeout)
+                withContext(Dispatchers.Main) {
+                    updateState { copy(cloudflareBestRefreshing = false) }
+                }
+            }
+        }
+    }
+
     fun toggleCardSettingsDialog() {
         updateState {
             copy(showCardSettingsDialog = !showCardSettingsDialog)
@@ -719,6 +792,7 @@ class DashboardViewModel :
         CardGroup.DownloadTraffic,
         CardGroup.Debug,
         CardGroup.Connections,
+        CardGroup.CloudflareBest,
         CardGroup.SystemProxy,
         CardGroup.ClashMode,
         CardGroup.Profiles,
